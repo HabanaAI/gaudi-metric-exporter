@@ -18,7 +18,7 @@
 ARG BASE_INSTALLER_IMAGE
 FROM ${BASE_INSTALLER_IMAGE} AS base
 FROM rust:1.92.0-bookworm AS rust
-FROM golang:1.25.8 AS golang
+FROM golang:1.26.4 AS golang
 FROM ubuntu:24.04 AS ubuntu
 
 FROM base AS base_image
@@ -61,9 +61,8 @@ COPY habana-metric-exporter /usr/local/go/src/metric-exporter
 
 WORKDIR /usr/local/go/src/metric-exporter
 ENV GCFLAGS="all=-spectre=all -N -l"
-ENV ASMFLAGS="all=-spectre=all"
 ENV LDFLAGS="all=-s -w"
-RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build ${GOFLAGS} -trimpath -mod=readonly -gcflags="${GCFLAGS}" -asmflags="${ASMFLAGS}" -ldflags="${LDFLAGS}" -a -o /bin/metric-exporter
+RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build ${GOFLAGS} -trimpath -mod=readonly -gcflags="${GCFLAGS}" -ldflags="${LDFLAGS}" -a -o /bin/metric-exporter
 RUN go get github.com/google/go-licenses && \
     go run github.com/google/go-licenses save ./... --save_path=licenses || true
 

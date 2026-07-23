@@ -21,6 +21,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"hash/fnv"
 	"io"
 	"log/slog"
 	"os"
@@ -240,6 +241,7 @@ func (e *Exporter) Collect(ch chan<- prometheus.Metric) {
 		// habanalabs_clock_tpc_max_mhz
 
 		// habanalabs_clock_soc_max_mhz
+		ch <- promMetric(e.log, "accelerator_id", serialToFloat(dev.Serial), dev, namespace, pod)
 
 		ch <- promMetric(e.log, "habanalabs_clock_soc_max_mhz", float64(dev.ClockMax), dev, namespace, pod)
 
@@ -337,4 +339,10 @@ func (e *Exporter) Collect(ch chan<- prometheus.Metric) {
 			})
 		}
 	}
+}
+
+func serialToFloat(serial string) float64 {
+	h := fnv.New64a()
+	h.Write([]byte(serial))
+	return float64(h.Sum64())
 }

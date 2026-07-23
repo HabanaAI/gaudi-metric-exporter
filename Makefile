@@ -63,13 +63,12 @@ init: ## init the environemnt - pull image and create folders
 	$(HIDE)docker rmi $(DOCKER_IMAGE):$(DOCKER_TAG) || true
 
 GCFLAGS ?= all=-spectre=all -N -l
-ASMFLAGS ?= all=-spectre=all
 LDFLAGS ?= all=-s -w
 TARGETARCH ?= amd64
 TARGETOS ?= linux
 
 build/bin:
-	CGO_ENABLED=0 GOOS=$(TARGETOS) GOARCH=$(TARGETARCH) go build -trimpath -mod=readonly -gcflags="$(GCFLAGS)" -asmflags="$(ASMFLAGS)" -ldflags="$(LDFLAGS)" -a -o bin/metric-exporter $(SRC_DIR)
+	CGO_ENABLED=0 GOOS=$(TARGETOS) GOARCH=$(TARGETARCH) go build -trimpath -mod=readonly -gcflags="$(GCFLAGS)" -ldflags="$(LDFLAGS)" -a -o bin/metric-exporter $(SRC_DIR)
 
 build: validate init ## build the metric exporter image
 	@echo building binaries
@@ -89,6 +88,7 @@ test: validate ## test the metric exporter image
 	curl localhost:41611/metrics | tee metrics.log; \
 	docker rm -f metric-exporter-test
 	@echo validate the metrics
+	cat metrics.log
 	grep 'habanalabs_memory_total_bytes{' metrics.log
 
 # upgrade
