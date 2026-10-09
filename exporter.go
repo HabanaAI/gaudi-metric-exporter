@@ -241,7 +241,12 @@ func (e *Exporter) Collect(ch chan<- prometheus.Metric) {
 		// habanalabs_clock_tpc_max_mhz
 
 		// habanalabs_clock_soc_max_mhz
-		ch <- promMetric(e.log, "accelerator_id", serialToFloat(dev.Serial), dev, namespace, pod)
+		acceleratorID, err := serialToFloat(dev.Serial)
+		if err != nil {
+			ll.With("error", err, "serial", dev.Serial).Error("failed to generate accelerator ID")
+			continue
+		}
+		ch <- promMetric(e.log, "accelerator_id", acceleratorID, dev, namespace, pod)
 
 		ch <- promMetric(e.log, "habanalabs_clock_soc_max_mhz", float64(dev.ClockMax), dev, namespace, pod)
 
@@ -341,8 +346,15 @@ func (e *Exporter) Collect(ch chan<- prometheus.Metric) {
 	}
 }
 
-func serialToFloat(serial string) float64 {
+func serialToFloat(serial string) (float64, error) {
 	h := fnv.New64a()
-	h.Write([]byte(serial))
-	return float64(h.Sum64())
+	written, err := h.Write([]byte(serial))
+	if err != nil {
+		return 0, fmt.Errorf("hash serial: %w", err)
+	}
+	if written != len(serial) {
+		return 0, io.ErrShortWrite
+	}
+
+	return float64(h.Sum64()), nil
 }

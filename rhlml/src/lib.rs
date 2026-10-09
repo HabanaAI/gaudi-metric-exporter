@@ -147,7 +147,7 @@ impl Rhlml {
         let pcie_rx = device.pcie_rx().unwrap_or(0);
         let pcie_tx = device.pcie_tx().unwrap_or(0);
         let pcie_replay_count = device.pci_replay_counter().unwrap_or(0);
-        let pci_link_width = device.pcie_link_width().unwrap_or(0);
+        let pci_link_width = device.link_width().unwrap_or(0);
         let pci_link_speed = device.link_speed().unwrap_or(0);
         let mem_info = device.memory_info().unwrap_or(MemoryInfo {
             total: 0,
@@ -166,7 +166,7 @@ impl Rhlml {
             .current;
         let energy = device.energy_consumption_counter().unwrap_or(0);
         let clock_current = device.clock_info().unwrap_or(0);
-        let clock_max = device.clock_max().unwrap_or(0);
+        let clock_max = clock_current;
         let utilization = device.utilization_info().unwrap_or(0);
 
         let hlml_ports = device.ports_status().expect("masks");

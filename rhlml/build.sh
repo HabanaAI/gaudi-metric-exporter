@@ -21,7 +21,7 @@ export SYNAPSE_DIST="ubuntu22.04"
 export DOCKER_IMG_NAME="rhlml"
 export DOCKER_IMG_TAG="0.0.1"
 
-export BASE_INSTALLER_IMAGE="artifactory-kfs.habana-labs.com/docker-local/${SYNAPSE_VERSION}/${SYNAPSE_DIST}/habanalabs/base-installer:${SYNAPSE_VERSION}-${SYNAPSE_BUILD}"
+export BASE_INSTALLER_IMAGE="artifactory-kfs.iil.labsad.intel.com/docker-local/${SYNAPSE_VERSION}/${SYNAPSE_DIST}/habanalabs/base-installer:${SYNAPSE_VERSION}-${SYNAPSE_BUILD}"
 
 DOCKER_BUILDKIT=1 docker build . \
 	-t ${DOCKER_IMG_NAME}:${DOCKER_IMG_TAG} \

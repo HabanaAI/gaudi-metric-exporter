@@ -18,7 +18,7 @@
 ARG BASE_INSTALLER_IMAGE
 FROM ${BASE_INSTALLER_IMAGE} AS base
 FROM rust:1.92.0-bookworm AS rust
-FROM golang:1.26.4 AS golang
+FROM golang:1.26.7 AS golang
 FROM ubuntu:24.04 AS ubuntu
 
 FROM base AS base_image
@@ -31,17 +31,26 @@ RUN rm /usr/lib/habanalabs/libtpc_kernels.so && \
 ################################################################################
 # Build rhlml binary
 # rename Rust_builder to smth else
-FROM rust AS rust_builder
+FROM rust AS rust_base
 RUN rustup component add rustfmt clippy
 
 COPY --from=base_image /usr/lib/habanalabs /usr/lib/habanalabs
 COPY --from=base_image /usr/include/habanalabs /usr/include/habanalabs
 RUN mkdir -p /usr/lib/habanalabs && echo "/usr/lib/habanalabs/" >> /etc/ld.so.conf.d/habanalabs.conf
 RUN ldconfig
-
-COPY habana-metric-exporter /usr/local/go/src/metric-exporter
-
 RUN apt-get clean && apt update && apt install -y --no-install-recommends libclang-dev
+
+FROM rust_base AS workspace
+ARG REMOTE_USER=vscode
+ARG REMOTE_UID=1000
+ARG REMOTE_GID=1000
+RUN groupadd --gid "${REMOTE_GID}" "${REMOTE_USER}" && \
+    useradd --uid "${REMOTE_UID}" --gid "${REMOTE_GID}" --create-home --shell /bin/bash "${REMOTE_USER}"
+COPY . /workspace
+WORKDIR /workspace
+
+FROM rust_base AS rust_builder
+COPY habana-metric-exporter /usr/local/go/src/metric-exporter
 WORKDIR /usr/local/go/src/metric-exporter/rhlml
 RUN cargo fmt --check --all
 RUN cargo clippy --all-targets --all-features -- -D warnings

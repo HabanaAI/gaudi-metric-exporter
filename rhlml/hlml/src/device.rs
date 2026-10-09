@@ -19,12 +19,22 @@
 #![allow(non_snake_case)]
 
 use log::debug;
-use std::ffi::CStr;
+use std::{ffi::CStr, fs, path::Path};
 
 const VERSION_MAX_LEN: u32 = 128;
 
 use crate::{result_from_bindings, HlmlResult};
 use hlml_sys::bindings::*;
+
+fn parse_pci_link_value(value: &str) -> HlmlResult<u32> {
+    value
+        .trim_start_matches(|c: char| !c.is_ascii_digit())
+        .chars()
+        .take_while(char::is_ascii_digit)
+        .collect::<String>()
+        .parse::<u32>()
+        .map_err(|_| crate::HlmlError::NoData)
+}
 
 pub struct Device {
     dev: hlml_device_t,
@@ -88,6 +98,14 @@ pub struct PortStatus {
 }
 
 impl Device {
+    fn pci_sysfs_link_value(&self, name: &str) -> HlmlResult<u32> {
+        let path = Path::new("/sys/bus/pci/devices")
+            .join(self.pci_bus_id()?)
+            .join(name);
+        let value = fs::read_to_string(path).map_err(|_| crate::HlmlError::NoData)?;
+        parse_pci_link_value(&value)
+    }
+
     pub fn minor_number(&self) -> HlmlResult<u32> {
         debug!("--> minor number");
         let mut minor: u32 = 0;
@@ -183,31 +201,36 @@ impl Device {
     /// Returns the current PCI link speed for a given device
     pub fn link_speed(&self) -> HlmlResult<u32> {
         debug!("--> link speed");
-        let speed = unsafe {
+        let link_speed = unsafe {
             let mut c_pci_info: hlml_pci_info = std::mem::zeroed();
-            result_from_bindings(hlml_device_get_pci_info(self.dev, &mut c_pci_info))?;
-            let c_str = CStr::from_ptr(c_pci_info.caps.link_speed.as_ptr());
-            let link_speed = c_str.to_str().unwrap_or("").to_owned();
-            link_speed
-                .chars()
-                .take_while(|c| c.is_numeric())
-                .collect::<String>()
+            result_from_bindings(hlml_device_get_pci_info(self.dev, &mut c_pci_info)).and_then(
+                |_| {
+                    let c_str = CStr::from_ptr(c_pci_info.caps.link_speed.as_ptr());
+                    parse_pci_link_value(c_str.to_str().unwrap_or(""))
+                },
+            )
         };
-        speed.parse::<u32>().map_err(|_| crate::HlmlError::NoData)
+        match link_speed {
+            Ok(value) if value > 0 => Ok(value),
+            _ => self.pci_sysfs_link_value("current_link_speed"),
+        }
     }
 
     /// Returns the current PCI link width for a given device
     pub fn link_width(&self) -> HlmlResult<u32> {
-        let width = unsafe {
+        let link_width = unsafe {
             let mut c_pci_info: hlml_pci_info = std::mem::zeroed();
-            result_from_bindings(hlml_device_get_pci_info(self.dev, &mut c_pci_info))?;
-            let c_str = CStr::from_ptr(c_pci_info.caps.link_width.as_ptr());
-            let mut link_width = c_str.to_str().unwrap_or("").to_owned();
-            // Remove starting 'x' char
-            _ = link_width.remove(0);
-            link_width
+            result_from_bindings(hlml_device_get_pci_info(self.dev, &mut c_pci_info)).and_then(
+                |_| {
+                    let c_str = CStr::from_ptr(c_pci_info.caps.link_width.as_ptr());
+                    parse_pci_link_value(c_str.to_str().unwrap_or(""))
+                },
+            )
         };
-        width.parse::<u32>().map_err(|_| crate::HlmlError::NoData)
+        match link_width {
+            Ok(value) if value > 0 => Ok(value),
+            _ => self.pci_sysfs_link_value("current_link_width"),
+        }
     }
 
     pub fn memory_info(&self) -> HlmlResult<MemoryInfo> {
@@ -592,5 +615,21 @@ impl Device {
         }
 
         Ok(ports)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_pci_link_value;
+
+    #[test]
+    fn parses_pci_link_capabilities() {
+        assert_eq!(parse_pci_link_value("x16").unwrap(), 16);
+        assert_eq!(parse_pci_link_value("32.0 GT/s PCIe").unwrap(), 32);
+    }
+
+    #[test]
+    fn rejects_missing_pci_link_value() {
+        assert!(parse_pci_link_value("").is_err());
     }
 }

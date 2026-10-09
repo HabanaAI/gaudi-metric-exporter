@@ -31,4 +31,4 @@ export DOCKER_IMG_TAG="0.6.1"
 
 export GO_VERSION="1.21.0"
 
-export BASE_INSTALLER_IMAGE="artifactory-kfs.habana-labs.com/docker-local/${SYNAPSE_VERSION}/${SYNAPSE_DIST}/habanalabs/base-installer:${SYNAPSE_VERSION}-${SYNAPSE_BUILD}"
+export BASE_INSTALLER_IMAGE="artifactory-kfs.iil.labsad.intel.com/docker-local/${SYNAPSE_VERSION}/${SYNAPSE_DIST}/habanalabs/base-installer:${SYNAPSE_VERSION}-${SYNAPSE_BUILD}"

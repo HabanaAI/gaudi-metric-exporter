@@ -29,9 +29,9 @@ ifeq ($(DOCKER_REPO),)
 	DOCKER_REPO = docker-local
 endif
 
-DOCKER_IMAGE ?= artifactory-kfs.habana-labs.com/$(DOCKER_REPO)/$(RELEASE_VERSION)/habanalabs/metric-exporter
+DOCKER_IMAGE ?= artifactory-kfs.iil.labsad.intel.com/$(DOCKER_REPO)/$(RELEASE_VERSION)/habanalabs/metric-exporter
 DOCKER_TAG ?= $(RELEASE_VERSION)-$(RELEASE_BUILD_ID)
-DOCKER_BASE_IMAGE ?= artifactory-kfs.habana-labs.com/docker-local/$(RELEASE_VERSION)/ubuntu22.04/habanalabs/external/base-installer:$(RELEASE_VERSION)-$(RELEASE_BUILD_ID)
+DOCKER_BASE_IMAGE ?= artifactory-kfs.iil.labsad.intel.com/docker-local/$(RELEASE_VERSION)/ubuntu22.04/habanalabs/external/base-installer:$(RELEASE_VERSION)-$(RELEASE_BUILD_ID)
 SRC_DIR := $(CURDIR)
 UPDATE_TYPE ?= "patch"
 
