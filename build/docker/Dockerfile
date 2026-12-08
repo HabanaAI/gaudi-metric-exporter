@@ -18,7 +18,7 @@
 ARG BASE_INSTALLER_IMAGE
 FROM ${BASE_INSTALLER_IMAGE} AS base
 FROM rust:1.92.0-bookworm AS rust
-FROM golang:1.26.7 AS golang
+FROM golang:1.27.4 AS golang
 FROM ubuntu:24.04 AS ubuntu
 
 FROM base AS base_image
